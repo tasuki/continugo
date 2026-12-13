@@ -1102,7 +1102,7 @@ viewVariations model =
                     Svg.circle
                         [ SA.cx (String.fromInt stone.spot.x)
                         , SA.cy (String.fromInt stone.spot.y)
-                        , SA.r (String.fromInt (Board.radius model.game.board))
+                        , SA.r (String.fromFloat (toFloat (Board.radius model.game.board) / 4))
                         , SA.pointerEvents "all"
                         , HA.tabindex 0
                         , HA.attribute "role" "button"
@@ -1143,7 +1143,7 @@ viewVariationPasses model =
             Review.siblings (List.length model.game.record) model.review
                 |> List.filterMap pass
     in
-    if List.isEmpty buttons || (model.showPolicy && not (List.isEmpty (nextTraining model).policy)) then
+    if List.isEmpty buttons then
         H.text ""
 
     else
@@ -1189,7 +1189,8 @@ viewSvg model =
             lazy3 Training.viewPolicy model.game.board model.game.onMove (nextTraining model).policy
 
           else
-            viewVariations model
+            Svg.g [] []
+        , viewVariations model
         , if model.showAnalysis then
             lazy3 Analysis.view model.game.board model.game.stones model.analysis
 

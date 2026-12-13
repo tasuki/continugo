@@ -32,11 +32,11 @@
     100% { transform: scale(0); }
 }
 #highlights circle, #last-move { stroke: #900; fill: transparent; stroke-width: var(--stone-stroke-width); }
-#last-move { fill: #D66; stroke: none; }
+#last-move, #variations circle { fill: #D66; stroke: none; }
 #stones .pending-capture { opacity: 0.25; }
 #capture-preview { stroke: #900; stroke-width: var(--stone-stroke-width); }
-#variations circle { fill: none; stroke: #176B72; stroke-width: var(--stone-stroke-width); opacity: 0.55; cursor: pointer; }
-#variations circle:is(:hover, :focus-visible) { stroke-width: calc(var(--stone-stroke-width) * 2); }
+#variations circle { cursor: pointer; }
+#variations circle:is(:hover, :focus-visible) { fill: #900; }
 #policy-alternatives circle { stroke: #176B72; stroke-width: var(--stone-stroke-width); }
 #policy-alternatives text { text-anchor: middle; dominant-baseline: central; }
 #policy-alternatives .policy-black text { fill: #FFF; }

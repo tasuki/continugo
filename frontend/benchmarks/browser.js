@@ -260,11 +260,14 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
     await evaluate("key('ArrowRight')");
     assert.equal(await evaluate("document.querySelectorAll('#variations circle').length"), 1);
     assert.equal(await evaluate("document.querySelectorAll('#variations text').length"), 0);
-    assert.equal(await evaluate("getComputedStyle(document.querySelector('#variations circle')).fill"), 'none');
-    assert.equal(await evaluate("getComputedStyle(document.querySelector('#variations circle')).stroke"), 'rgb(23, 107, 114)');
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('#variations circle')).fill"), 'rgb(221, 102, 102)');
+    assert.equal(await evaluate("getComputedStyle(document.querySelector('#variations circle')).stroke"), 'none');
+    assert.equal(await evaluate("document.querySelector('#variations circle').getAttribute('r')"),
+      await evaluate("document.querySelector('#last-move').getAttribute('r')"));
     await evaluate("key('p')");
     assert.equal(await evaluate("document.querySelectorAll('#policy-alternatives circle').length"), 1);
-    assert.equal(await evaluate("document.querySelectorAll('#variations circle, #variation-passes button').length"), 0);
+    assert.equal(await evaluate("document.querySelectorAll('#variations circle').length"), 1);
+    assert.equal(await evaluate("document.querySelectorAll('#variation-passes button').length"), 1);
     await evaluate("key('p')");
     const savedTree = await evaluate("JSON.parse(sessionStorage.getItem('continugo.session')).sgf");
     const clickSibling = async cx => {
