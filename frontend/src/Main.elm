@@ -595,14 +595,19 @@ updateAndSave msg model =
     )
 
 
+resigned : Model -> Bool
+resigned model =
+    List.any (\( key, values ) -> key == "RE" && List.any (String.endsWith "+R") values) model.sgfRoot
+
+
 botTurn : Model -> Bool
 botTurn model =
-    model.botReview == Nothing && model.bot == Just model.game.onMove && not (Game.isFinished model.game)
+    model.botReview == Nothing && model.bot == Just model.game.onMove && not (Game.isFinished model.game) && not (resigned model)
 
 
 botSgf : Model -> String
 botSgf model =
-    Sgf.encodeRecord { root = model.sgfRoot, plays = List.reverse model.game.record, moveProperties = [] }
+    Sgf.encodeRecord { root = model.sgfRoot, plays = List.reverse model.game.record, moveProperties = List.take (List.length model.game.record) model.sgfMoves }
 
 
 requestBot : Model -> Model -> ( Model, Cmd Msg )
@@ -650,7 +655,7 @@ update msg model =
                     ( updated, Cmd.none )
 
         PointerAtBoard revision action (Ok coords) ->
-            if revision == model.pointer.revision && model.botReview == Nothing && not (botTurn model) then
+            if revision == model.pointer.revision && model.botReview == Nothing && not (botTurn model) && not (resigned model) then
                 handleBoardPointer action coords model
 
             else
@@ -744,30 +749,38 @@ update msg model =
                                 ( { model | botPending = Nothing, botError = Just text }, Cmd.none )
 
                             Nothing ->
-                                case Maybe.map (\spot -> Game.play spot model.game) move |> Maybe.withDefault (Game.pass model.game) of
-                                    Just game ->
-                                        let
-                                            committed =
-                                                commitMove { model | game = game, botPending = Nothing }
+                                if Decode.decodeValue (Decode.field "resigned" Decode.bool) value == Ok True then
+                                    let
+                                        result =
+                                            Decode.decodeValue (Decode.field "result" Decode.string) value |> Result.withDefault ""
+                                    in
+                                    ( { model | botPending = Nothing, botError = Just ("Game over: " ++ result), sgfRoot = ( "RE", [ result ] ) :: List.filter (\( key, _ ) -> key /= "RE") model.sgfRoot }, Cmd.none )
 
-                                            annotated =
-                                                case comment of
-                                                    Just text ->
-                                                        withReview (Review.annotate (List.length game.record) [ ( "C", [ text ] ) ] committed.review) committed
+                                else
+                                    case Maybe.map (\spot -> Game.play spot model.game) move |> Maybe.withDefault (Game.pass model.game) of
+                                        Just game ->
+                                            let
+                                                committed =
+                                                    commitMove { model | game = game, botPending = Nothing }
 
-                                                    Nothing ->
-                                                        committed
-                                        in
-                                        updatePosition annotated
+                                                annotated =
+                                                    case comment of
+                                                        Just text ->
+                                                            withReview (Review.annotate (List.length game.record) [ ( "C", [ text ] ) ] committed.review) committed
 
-                                    Nothing ->
-                                        ( { model | botPending = Nothing, botError = Just "Bot returned an illegal move" }, Cmd.none )
+                                                        Nothing ->
+                                                            committed
+                                            in
+                                            updatePosition annotated
+
+                                        Nothing ->
+                                            ( { model | botPending = Nothing, botError = Just "Bot returned an illegal move" }, Cmd.none )
 
                 Err _ ->
                     ( { model | botPending = Nothing, botError = Just "Invalid bot response" }, Cmd.none )
 
         PassTurn ->
-            if model.showAnalysis || model.botReview /= Nothing || botTurn model then
+            if model.showAnalysis || model.botReview /= Nothing || botTurn model || resigned model then
                 ( model, Cmd.none )
 
             else
@@ -1515,7 +1528,7 @@ view model =
                          else
                             "false"
                         )
-                    , HA.disabled (Game.isFinished model.game)
+                    , HA.disabled (Game.isFinished model.game || resigned model)
                     , HE.onClick ToggleScoring
                     ]
                     "%"
