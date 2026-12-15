@@ -4,6 +4,9 @@ version = "0.1.0"
 edition = "2024"
 publish = false
 
+[dependencies]
+delaunator = "1.1"
+
 [features]
 # Slow original liberty search, only for differential testing/benchmarking.
 reference = []
