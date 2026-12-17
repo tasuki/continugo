@@ -60,7 +60,7 @@ function mount(element, initial = {}) {
   let app = Elm.Viewer.init({ node, flags: config });
 
   function pointer(event) {
-    if (!config.hover || event.pointerType === 'touch') return;
+    if (!config.hover || (event.pointerType === 'touch' && event.type !== 'click')) return;
     const board = shadow.getElementById('board');
     if (!board) return;
     const rect = board.getBoundingClientRect();
@@ -74,6 +74,7 @@ function mount(element, initial = {}) {
     app.ports.pointer.send(null);
   }
   host.addEventListener('pointermove', pointer);
+  host.addEventListener('click', pointer);
   host.addEventListener('pointerleave', leave);
   host.addEventListener('pointercancel', leave);
 
@@ -90,6 +91,7 @@ function mount(element, initial = {}) {
     destroy() {
       if (!app) return;
       host.removeEventListener('pointermove', pointer);
+      host.removeEventListener('click', pointer);
       host.removeEventListener('pointerleave', leave);
       host.removeEventListener('pointercancel', leave);
       host.remove();

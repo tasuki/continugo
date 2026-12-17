@@ -111,6 +111,16 @@ try {
     check(count(root, '#highlights circle') === 1, 'existing group highlight');
     host.dispatchEvent(new PointerEvent('pointerleave')); await frame();
     check(count(root, '#highlights circle, #ghost-stone circle') === 0, 'leave clears hover');
+    const tappedBoard = root.getElementById('board');
+    const tappedRect = tappedBoard.getBoundingClientRect();
+    tappedBoard.dispatchEvent(new PointerEvent('click', {
+      bubbles: true, composed: true, pointerType: 'touch',
+      clientX: tappedRect.left + 0.3 * tappedRect.width,
+      clientY: tappedRect.top + 0.3 * tappedRect.height,
+    }));
+    await frame();
+    check(count(root, '#highlights circle') === 1, 'touch tap highlights existing group');
+    check(count(root, '#stones circle') === 2, 'touch tap must not play');
     first.update({ hover: false }); await frame();
     await point(0.5, 0.5);
     check(count(root, '#ghost-stone circle') === 0, 'hover disabled');

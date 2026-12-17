@@ -548,6 +548,13 @@ handleBoardPointer action coords model =
             if model.showAnalysis then
                 handleAnalysisFinished coords { model | dragFrom = DF.DragNone }
 
+            else if List.any (\stone -> isWithinStoneOn model.game.board coords stone.spot) (stoneList model.game.stones) then
+                ( BoardHover.at
+                    { model | dragFrom = DF.DragNone, stagedMove = Nothing, ghostStone = Nothing, justPlayed = Nothing }
+                    coords
+                , Cmd.none
+                )
+
             else if DF.isTap coords model.dragFrom then
                 let
                     cleared =

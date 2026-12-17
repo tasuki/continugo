@@ -83,8 +83,9 @@ position. Nothing is calculated by an AI or fetched from a server. Pass
 alternatives have no board location and are not drawn. See `example.html` for an
 annotated record.
 
-Clicks never play or modify the record. Touch gestures retain normal browser
-scrolling/zooming rather than producing hover previews.
+Clicks and touch taps show group highlights or placement previews without playing
+or modifying the record. Touch dragging retains normal browser scrolling/zooming
+rather than producing hover previews.
 
 ## Sources
 
