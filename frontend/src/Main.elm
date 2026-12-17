@@ -429,8 +429,7 @@ handlePlay model playSpot =
             )
 
         _ ->
-            -- illegal move
-            ( model, Cmd.none )
+            ( BoardHover.at { model | justPlayed = Nothing } playSpot, Cmd.none )
 
 
 stagedMoveAt : Spot -> Model -> Maybe MovePreview.Preview

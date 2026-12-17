@@ -81,6 +81,22 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
   const record = 'B[oifh];W[fgoc];B[odpz];W[fhfm];B[ihdL];W[lfem];B[ekpj];W[fsqe];B[dWnk];W[eSmd];B[dGll];W[dsqt];B[fHkR];W[iogz];B[jAfl];W[kPgM];B[gMfX];W[gUez];B[jnhQ];W[hIit];B[lLfD];W[mRgQ];B[mLdR];W[jPcR];B[iHbT];W[hqcz];B[kJbI];W[mbcC];B[nrbT];W[hLaM];B[lZaM];W[jKjx];B[lfiC];W[lCko];B[mVjo];W[nAkG];B[oQjC];W[pCkQ];B[cQim];W[qrmH];B[pYii];W[qNju];B[regx];W[oshO];B[codi];W[dhfM];B[hNlD];W[pvgk]';
   const metrics = async () => Object.fromEntries((await c('Performance.getMetrics')).metrics.map(m => [m.name, m.value]));
   try {
+    // Stationary touch taps highlight the whole group, including the just-played stone.
+    await c('Emulation.setDeviceMetricsOverride', { width: 900, height: 900, deviceScaleFactor: 1, mobile: true });
+    await c('Emulation.setTouchEmulationEnabled', { enabled: true });
+    await navigate('after', 'B[jQjQ];B[lLjQ]');
+    const groupRecord = await evaluate('location.search');
+    const groupPoint = await evaluate(`(() => {
+      const r = document.querySelectorAll('#stones circle')[1].getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    })()`);
+    await c('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [groupPoint] });
+    await c('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await evaluate('frame()');
+    assert.equal(await evaluate("document.querySelectorAll('#liberty-area-fill').length"), 1);
+    assert.equal(await evaluate("document.querySelectorAll('#highlights circle').length"), 2);
+    assert.equal(await evaluate('location.search'), groupRecord);
+    await c('Emulation.setTouchEmulationEnabled', { enabled: false });
     // Scoring dims the whole board, with a centered result in either orientation.
     for (const [width, height] of [[1200, 800], [390, 844]]) {
       await c('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
