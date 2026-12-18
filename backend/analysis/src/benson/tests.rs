@@ -116,6 +116,8 @@ fn both_colors_are_certified_without_marking_an_unrelated_chain_alive() {
         unconditionally_alive(&position, Color::White),
         position.groups(Color::White)
     );
+    // Neither certified opponent chains nor an unrelated uncertified stone count.
+    assert!(opposing_stones_in_vital_regions(&position).is_empty());
 }
 
 #[test]
@@ -157,6 +159,8 @@ fn an_invaded_vital_region_still_counts_without_relying_on_opponent_stones() {
             .is_none()
     );
     assert!(unconditionally_alive(&occupied, Color::White).is_empty());
+    assert!(opposing_stones_in_vital_regions(&empty_region).is_empty());
+    assert_eq!(opposing_stones_in_vital_regions(&occupied), vec![0]);
 }
 
 #[test]

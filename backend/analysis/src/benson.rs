@@ -23,9 +23,31 @@ mod tests;
 /// Certified chains as indices into `position.stones()`, like `Position::groups`.
 /// This is a position analysis, not an eye-filling policy or a legality filter.
 pub fn unconditionally_alive(position: &Position, color: Color) -> Vec<Vec<usize>> {
+    analyze(position, color).0
+}
+
+/// Uncertified opponent stones whose centers lie in a surviving vital region
+/// of a certified chain. This conservative diagnostic is not a dead-stone solver;
+/// retained non-vital regions can contain entire living opponent chains.
+pub fn opposing_stones_in_vital_regions(position: &Position) -> Vec<usize> {
+    let analyses = [Color::Black, Color::White].map(|color| analyze(position, color));
+    let mut certified = vec![false; position.stones().len()];
+    for (groups, _) in &analyses {
+        for &index in groups.iter().flatten() {
+            certified[index] = true;
+        }
+    }
+    analyses
+        .into_iter()
+        .flat_map(|(_, opponents)| opponents)
+        .filter(|&index| !certified[index])
+        .collect()
+}
+
+fn analyze(position: &Position, color: Color) -> (Vec<Vec<usize>>, Vec<usize>) {
     let groups = position.groups(color);
     if groups.is_empty() {
-        return groups;
+        return (groups, Vec::new());
     }
     let board = position.board();
     let blocked = disc_rows(
@@ -40,7 +62,7 @@ pub fn unconditionally_alive(position: &Position, color: Color) -> Vec<Vec<usize
     let mut rows = free_rows(board, &blocked);
     let mut regions = components(board, &mut rows);
     if regions.len() < 2 {
-        return Vec::new();
+        return (Vec::new(), Vec::new());
     }
     for (group, members) in groups.iter().enumerate() {
         let adjacent = disc_rows(
@@ -76,11 +98,31 @@ pub fn unconditionally_alive(position: &Position, color: Color) -> Vec<Vec<usize
         }
     }
     let alive = prune(groups.len(), &regions);
-    groups
+    let vital: Vec<_> = regions
+        .iter()
+        .map(|region| {
+            region.boundary.iter().all(|&group| alive[group])
+                && region.vital.iter().any(|&group| alive[group])
+        })
+        .collect();
+    let opponents = position
+        .stones()
+        .iter()
+        .enumerate()
+        .filter(|(_, stone)| stone.color != color)
+        .filter(|(_, stone)| {
+            rows[stone.spot.y as usize].iter().any(|run| {
+                run.left <= stone.spot.x && stone.spot.x <= run.right && vital[run.region]
+            })
+        })
+        .map(|(index, _)| index)
+        .collect();
+    let certified = groups
         .into_iter()
         .zip(alive)
         .filter_map(|(group, alive)| alive.then_some(group))
-        .collect()
+        .collect();
+    (certified, opponents)
 }
 
 #[derive(Debug)]
