@@ -81,5 +81,5 @@ a { color: inherit; }
     body { background: #222; color: #FFF; }
     #menu { --pill-background: #FFF; --pill-color: #222; --pill-border: #FFF; }
     #menu .active { --pill-background: #444; --pill-color: #FFF; }
-    #players .icon { --pill-border: #FFF; }
+    #players .icon, .pills .icon:is(.pill-black, .pill-white) { --pill-border: #FFF; }
 }

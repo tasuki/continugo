@@ -55,6 +55,27 @@ tests =
                             >> Query.find [ Selector.class "tooltip" ]
                             >> Query.has [ Selector.text "for white" ]
                         ]
+        , test "Evaluation pills use the mover's player styling" <|
+            \_ ->
+                [ Black, White ]
+                    |> List.map
+                        (\color _ ->
+                            Training.viewEvaluation (Just color) { winPct = Just 50, score = Just 1, policy = [] }
+                                |> Query.fromHtml
+                                |> Query.findAll [ Selector.class "training-value" ]
+                                |> Query.each
+                                    (Query.has
+                                        [ Selector.class
+                                            (if color == Black then
+                                                "pill-black"
+
+                                             else
+                                                "pill-white"
+                                            )
+                                        ]
+                                    )
+                        )
+                    |> (\checks -> Expect.all checks ())
         , test "Win percentage and positive score are rounded to whole numbers" <|
             \_ ->
                 Training.viewEvaluation Nothing { winPct = Just 49.9, score = Just 2.6, policy = [] }

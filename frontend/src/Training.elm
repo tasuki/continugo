@@ -90,6 +90,10 @@ viewEvaluation mover evaluation =
                 [ Pill.view "div"
                     [ HA.id id
                     , HA.class "training-value"
+                    , HA.classList
+                        [ ( "pill-black", mover == Just Black )
+                        , ( "pill-white", mover == Just White )
+                        ]
                     , HA.attribute "aria-label" (value ++ " for " ++ player)
                     ]
                     value
