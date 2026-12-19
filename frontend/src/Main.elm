@@ -10,6 +10,7 @@ import Browser.Navigation as Nav
 import Dict
 import DocumentCoords as DC exposing (DocumentCoords)
 import DragFrom as DF exposing (DragFrom)
+import GameResult
 import HelpContent
 import Html as H
 import Html.Attributes as HA
@@ -88,7 +89,30 @@ type alias PlaySetup =
 
 defaultPlaySetup : PlaySetup
 defaultPlaySetup =
-    { board = Board.fromSize 9 |> Maybe.withDefault Board.default, bot = Nothing, customSize = Nothing, komi = "7", simulations = 128 }
+    { board = Board.fromSize 9 |> Maybe.withDefault Board.default, bot = Nothing, customSize = Nothing, komi = "7", simulations = 100 }
+
+
+playoutScale : List Int
+playoutScale =
+    [ 1, 3, 10, 30, 100, 300, 1000 ]
+
+
+playoutIndex : Int -> Int
+playoutIndex value =
+    playoutScale
+        |> List.indexedMap (\index playouts -> ( index, abs (playouts - value) ))
+        |> List.sortBy Tuple.second
+        |> List.head
+        |> Maybe.map Tuple.first
+        |> Maybe.withDefault 0
+
+
+playoutsAt : Int -> Int
+playoutsAt index =
+    playoutScale
+        |> List.drop (clamp 0 (List.length playoutScale - 1) index)
+        |> List.head
+        |> Maybe.withDefault 1
 
 
 setupBoard : PlaySetup -> Maybe Board
@@ -396,7 +420,7 @@ handleAnalysisFinished coords model =
         Analysis.Propose spot ->
             case MovePreview.forGame model.game (Just (createStone model.game.onMove spot)) Nothing of
                 Just preview ->
-                    if Game.isFinished model.game then
+                    if isFinished model then
                         ( { updated | analysis = { analysis | invalid = Just spot } }, Cmd.none )
 
                     else
@@ -601,14 +625,19 @@ updateAndSave msg model =
     )
 
 
-resigned : Model -> Bool
-resigned model =
-    List.any (\( key, values ) -> key == "RE" && List.any (String.endsWith "+R") values) model.sgfRoot
+gameResult : Model -> GameResult.Result
+gameResult model =
+    GameResult.at model.sgfRoot model.review model.game
+
+
+isFinished : Model -> Bool
+isFinished model =
+    GameResult.isFinished (gameResult model)
 
 
 botTurn : Model -> Bool
 botTurn model =
-    model.botReview == Nothing && model.bot == Just model.game.onMove && not (Game.isFinished model.game) && not (resigned model)
+    model.botReview == Nothing && model.bot == Just model.game.onMove && not (isFinished model)
 
 
 botSgf : Model -> String
@@ -661,7 +690,7 @@ update msg model =
                     ( updated, Cmd.none )
 
         PointerAtBoard revision action (Ok coords) ->
-            if revision == model.pointer.revision && model.botReview == Nothing && not (botTurn model) && not (resigned model) then
+            if revision == model.pointer.revision && model.botReview == Nothing && not (botTurn model) && not (isFinished model) then
                 handleBoardPointer action coords model
 
             else
@@ -675,7 +704,7 @@ update msg model =
                 setup =
                     model.setup
             in
-            ( { model | botAvailable = config.available, setup = { setup | simulations = clamp 1 1024 config.simulations } }, Cmd.none )
+            ( { model | botAvailable = config.available, setup = { setup | simulations = playoutsAt (playoutIndex config.simulations) } }, Cmd.none )
 
         SetBot color ->
             let
@@ -703,7 +732,7 @@ update msg model =
                 setup =
                     model.setup
             in
-            ( { model | setup = { setup | simulations = clamp 1 1024 value } }, Cmd.none )
+            ( { model | setup = { setup | simulations = playoutsAt (playoutIndex value) } }, Cmd.none )
 
         SetKomi value ->
             let
@@ -760,7 +789,7 @@ update msg model =
                                         result =
                                             Decode.decodeValue (Decode.field "result" Decode.string) value |> Result.withDefault ""
                                     in
-                                    ( { model | botPending = Nothing, botError = Just ("Game over: " ++ result), sgfRoot = ( "RE", [ result ] ) :: List.filter (\( key, _ ) -> key /= "RE") model.sgfRoot }, Cmd.none )
+                                    ( { model | botPending = Nothing, botError = Nothing, sgfRoot = ( "RE", [ result ] ) :: List.filter (\( key, _ ) -> key /= "RE") model.sgfRoot }, Cmd.none )
 
                                 else
                                     case Maybe.map (\spot -> Game.play spot model.game) move |> Maybe.withDefault (Game.pass model.game) of
@@ -786,7 +815,7 @@ update msg model =
                     ( { model | botPending = Nothing, botError = Just "Invalid bot response" }, Cmd.none )
 
         PassTurn ->
-            if model.showAnalysis || model.botReview /= Nothing || botTurn model || resigned model then
+            if model.showAnalysis || model.botReview /= Nothing || botTurn model || isFinished model then
                 ( model, Cmd.none )
 
             else
@@ -1159,7 +1188,7 @@ viewVariationPasses model =
 
 isScoring : Model -> Bool
 isScoring model =
-    not model.showAnalysis && (model.showScoring || Game.isFinished model.game)
+    not model.showAnalysis && (model.showScoring || isFinished model)
 
 
 viewSvg : Model -> Svg Msg
@@ -1289,17 +1318,19 @@ viewNewGames model =
             , if model.setup.bot /= Nothing then
                 H.p []
                     [ H.label []
-                        [ H.text ("Simulations per move: " ++ String.fromInt model.setup.simulations ++ " ")
+                        [ H.text "Playouts per move: "
                         , H.input
                             [ HA.id "play-simulations"
                             , HA.type_ "range"
-                            , HA.min "1"
-                            , HA.max "1024"
+                            , HA.min "0"
+                            , HA.max "6"
                             , HA.step "1"
-                            , HA.value (String.fromInt model.setup.simulations)
-                            , HE.onInput (String.toInt >> Maybe.withDefault model.setup.simulations >> SetSimulations)
+                            , HA.value (String.fromInt (playoutIndex model.setup.simulations))
+                            , HA.attribute "aria-valuetext" (String.fromInt model.setup.simulations)
+                            , HE.onInput (String.toInt >> Maybe.withDefault (playoutIndex model.setup.simulations) >> playoutsAt >> SetSimulations)
                             ]
                             []
+                        , H.text (" " ++ String.fromInt model.setup.simulations)
                         ]
                     ]
 
@@ -1452,6 +1483,36 @@ nextTraining model =
     trainingAt (List.length model.game.record) model
 
 
+viewScore : Bool -> Bool -> GameResult.Result -> List Sgf.Property -> Game.Game -> H.Html msg
+viewScore showAnalysis scoring result root game =
+    if showAnalysis then
+        H.text ""
+
+    else
+        case result of
+            GameResult.Resignation text ->
+                H.div [ HA.id "score", HA.attribute "role" "status" ]
+                    [ H.div [ HA.class "score-result" ] [ H.text text ] ]
+
+            _ ->
+                if scoring then
+                    let
+                        territory =
+                            Territory.areas game.stones
+
+                        komi =
+                            Sgf.komiFromRoot root |> Maybe.withDefault 0
+                    in
+                    H.div [ HA.id "score" ]
+                        [ H.div [ HA.class "score-result" ] [ H.text (TerritoryView.resultString game.board komi territory) ]
+                        , H.div [ HA.class "score-areas" ]
+                            [ H.text ("Black " ++ TerritoryView.formatArea game.board territory.black ++ " · White " ++ TerritoryView.formatArea game.board (territory.white + komi * TerritoryView.pointArea game.board)) ]
+                        ]
+
+                else
+                    H.text ""
+
+
 view : Model -> Browser.Document Msg
 view model =
     let
@@ -1465,22 +1526,7 @@ view model =
 
         score : H.Html msg
         score =
-            if isScoring model then
-                let
-                    territory =
-                        Territory.areas model.game.stones
-
-                    komi =
-                        Sgf.komiFromRoot model.sgfRoot |> Maybe.withDefault 0
-                in
-                H.div [ HA.id "score" ]
-                    [ H.div [ HA.class "score-result" ] [ H.text (TerritoryView.resultString model.game.board komi territory) ]
-                    , H.div [ HA.class "score-areas" ]
-                        [ H.text ("Black " ++ TerritoryView.formatArea model.game.board territory.black ++ " · White " ++ TerritoryView.formatArea model.game.board (territory.white + komi * TerritoryView.pointArea model.game.board)) ]
-                    ]
-
-            else
-                H.div [] []
+            viewScore model.showAnalysis (isScoring model) (gameResult model) model.sgfRoot model.game
 
         content =
             if model.showMenu then
@@ -1535,7 +1581,7 @@ view model =
                          else
                             "false"
                         )
-                    , HA.disabled (Game.isFinished model.game || resigned model)
+                    , HA.disabled (isFinished model)
                     , HE.onClick ToggleScoring
                     ]
                     "%"

@@ -12,7 +12,7 @@ import Test.Html.Selector as Selector
 
 menu bot available =
     Main.viewNewGames
-        { setup = { board = Main.defaultPlaySetup.board, bot = bot, customSize = Nothing, komi = "7", simulations = 128 }
+        { setup = { board = Main.defaultPlaySetup.board, bot = bot, customSize = Nothing, komi = "7", simulations = 100 }
         , botAvailable = available
         , sgfError = Nothing
         }
@@ -115,18 +115,36 @@ tests =
                     |> Query.find [ Selector.id "play-komi" ]
                     |> Event.simulate (Event.input "6.5")
                     |> Event.expect (Main.SetKomi "6.5")
-        , test "Bot setup shows a bounded simulations slider" <|
+        , test "Bot setup labels the playouts slider" <|
+            \_ ->
+                menu (Just White) True
+                    |> Expect.all
+                        [ Query.has [ Selector.text "Playouts per move: " ]
+                        , Query.has [ Selector.text " 100" ]
+                        ]
+        , test "Bot setup shows a seven-stop playouts slider" <|
             \_ ->
                 menu (Just White) True
                     |> Query.find [ Selector.id "play-simulations" ]
-                    |> Query.has [ Selector.attribute (HA.type_ "range"), Selector.attribute (HA.min "1"), Selector.attribute (HA.max "1024"), Selector.attribute (HA.value "128") ]
-        , test "Slider stages a new simulation budget" <|
+                    |> Query.has [ Selector.attribute (HA.type_ "range"), Selector.attribute (HA.min "0"), Selector.attribute (HA.max "6"), Selector.attribute (HA.step "1"), Selector.attribute (HA.value "4") ]
+        , test "Slider stages exactly the predetermined playout budgets" <|
             \_ ->
-                menu (Just White) True
-                    |> Query.find [ Selector.id "play-simulations" ]
-                    |> Event.simulate (Event.input "256")
-                    |> Event.expect (Main.SetSimulations 256)
-        , test "Human setup hides the simulations slider" <|
+                List.indexedMap
+                    (\index playouts ->
+                        \_ ->
+                            menu (Just White) True
+                                |> Query.find [ Selector.id "play-simulations" ]
+                                |> Event.simulate (Event.input (String.fromInt index))
+                                |> Event.expect (Main.SetSimulations playouts)
+                    )
+                    [ 1, 3, 10, 30, 100, 300, 1000 ]
+                    |> (\checks -> Expect.all checks ())
+        , test "Engine defaults snap to the nearest playout stop" <|
+            \_ ->
+                [ 0, 128, 256, 1024 ]
+                    |> List.map (Main.playoutIndex >> Main.playoutsAt)
+                    |> Expect.equal [ 1, 100, 300, 1000 ]
+        , test "Human setup hides the playouts slider" <|
             \_ ->
                 menu Nothing True
                     |> Query.findAll [ Selector.id "play-simulations" ]
