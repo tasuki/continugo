@@ -58,6 +58,17 @@
             }))
             .catch(() => app.ports.botAvailability.send({ available: false, simulations: 128 }));
 
+        const sgfSource = new URLSearchParams(location.search).get('sgf');
+        if (sgfSource && !saved) {
+            fetch(sgfSource, { cache: 'no-store' })
+                .then(response => {
+                    if (!response.ok) throw new Error('HTTP ' + response.status);
+                    return response.text();
+                })
+                .then(text => app.ports.sgfLoaded.send(text))
+                .catch(error => app.ports.sgfLoadFailed.send('Could not load SGF: ' + error.message));
+        }
+
         async function loadSgf(files) {
             if (files.length !== 1) {
                 app.ports.sgfLoadFailed.send('Open or drop one SGF file at a time.');
