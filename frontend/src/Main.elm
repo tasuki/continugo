@@ -788,8 +788,17 @@ update msg model =
                                     let
                                         result =
                                             Decode.decodeValue (Decode.field "result" Decode.string) value |> Result.withDefault ""
+
+                                        resignation =
+                                            comment |> Maybe.map (\note -> [ ( "CGRESIGN", [ note ] ) ]) |> Maybe.withDefault []
                                     in
-                                    ( { model | botPending = Nothing, botError = Nothing, sgfRoot = ( "RE", [ result ] ) :: List.filter (\( key, _ ) -> key /= "RE") model.sgfRoot }, Cmd.none )
+                                    ( { model
+                                        | botPending = Nothing
+                                        , botError = Nothing
+                                        , sgfRoot = ( "RE", [ result ] ) :: resignation ++ List.filter (\( key, _ ) -> key /= "RE" && key /= "CGRESIGN") model.sgfRoot
+                                      }
+                                    , Cmd.none
+                                    )
 
                                 else
                                     case Maybe.map (\spot -> Game.play spot model.game) move |> Maybe.withDefault (Game.pass model.game) of
