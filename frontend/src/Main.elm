@@ -902,10 +902,10 @@ update msg model =
                     ( withReview (Review.fromTrees trees) { fresh | sgfRoot = root }, Cmd.none )
 
                 Err error ->
-                    ( { model | sgfError = Just error }, Cmd.none )
+                    update (SgfLoadFailed error) model
 
         SgfLoadFailed error ->
-            ( { model | sgfError = Just error }, Cmd.none )
+            ( { model | showMenu = True, sgfError = Just error }, Cmd.none )
 
         LinkClicked (Browser.Internal url) ->
             ( model, Nav.pushUrl model.navKey (Url.toString url) )
@@ -997,13 +997,17 @@ decodeImport text =
 
 decodeTreeImport : String -> Result String ( Board, List Sgf.Property, List Sgf.Tree )
 decodeTreeImport text =
-    Sgf.decodeTree text
-        |> Result.andThen
-            (\( root, trees ) ->
-                Sgf.boardFromRoot root
-                    |> Result.fromMaybe "Invalid SGF board size"
-                    |> Result.map (\board -> ( board, root, trees ))
-            )
+    if String.isEmpty (String.trim text) then
+        Err "SGF text is empty"
+
+    else
+        Sgf.decodeTree text
+            |> Result.andThen
+                (\( root, trees ) ->
+                    Sgf.boardFromRoot root
+                        |> Result.fromMaybe "Invalid SGF board size"
+                        |> Result.map (\board -> ( board, root, trees ))
+                )
 
 
 restoreFromUrl : Url.Url -> Model -> ( Model, Cmd Msg )

@@ -25,12 +25,18 @@ tests =
                                     )
                         )
                     |> Expect.equal [ Ok ( 9, 2, True ), Ok ( 13, 2, True ), Ok ( 19, 2, True ) ]
-        , test "Malformed SGF and invalid board sizes are rejected" <|
+        , test "Blank, malformed, and invalid-size imports return errors" <|
             \_ ->
-                [ "invalid", "(;FF[9071]GM[9071]SZ[0])", "(;FF[9071]GM[9071]SZ[501])" ]
-                    |> List.map (Main.decodeImport >> Result.toMaybe)
-                    |> Expect.equal [ Nothing, Nothing, Nothing ]
-        , test "Pasting SGF loads it immediately without confirmation" <|
+                [ "", " \n\t", "invalid", "(;FF[9071]GM[9071]SZ[0])", "(;FF[9071]GM[9071]SZ[501])" ]
+                    |> List.map Main.decodeImport
+                    |> Expect.equal
+                        [ Err "SGF text is empty"
+                        , Err "SGF text is empty"
+                        , Err "Invalid SGF entry 1: invalid"
+                        , Err "Invalid SGF board size"
+                        , Err "Invalid SGF board size"
+                        ]
+        , test "Pasting SGF submits it immediately without confirmation" <|
             \_ ->
                 let
                     sgf =
