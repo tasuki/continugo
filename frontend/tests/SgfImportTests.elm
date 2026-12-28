@@ -47,7 +47,7 @@ tests =
                     |> Query.fromHtml
                     |> Expect.all
                         [ Query.find [ Selector.id "sgf-dropzone" ]
-                            >> Query.has [ Selector.tag "button", Selector.text "Open or drop an SGF file here" ]
+                            >> Query.has [ Selector.tag "button", Selector.text "Open or drop SGF" ]
                         , Query.find [ Selector.id "sgf-file" ]
                             >> Query.has [ Selector.tag "input", Selector.attribute (HA.type_ "file"), Selector.attribute (HA.accept ".sgf") ]
                         , Query.find [ Selector.attribute (HA.attribute "role" "alert") ]

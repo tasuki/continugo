@@ -14,13 +14,43 @@
 }
 
 html, body { font-family: "Recursive Mono"; margin: 0; height: 100%; }
+body { --paper: #F6F5F2; background: var(--paper); }
 a { color: inherit; }
-#sgf-import { display: flex; gap: 1rem; margin-top: 1rem; }
-#sgf-dropzone, #sgf-paste { box-sizing: border-box; width: 18rem; min-width: 0; height: 6rem;
-    border: 1px dashed; padding: 1rem; font: inherit; color: inherit; background: transparent; }
-#sgf-dropzone { cursor: pointer; }
-#sgf-paste { resize: none; }
-#sgf-paste::placeholder { color: inherit; opacity: 1; }
+#home { --ink: #222; --stone: #FFF; --line: #2225;
+    min-height: 100%; box-sizing: border-box; color: var(--ink);
+    padding: clamp(1.5rem, 6vw, 4rem) max(1rem, (100% - 38rem) / 2); line-height: 1.5; }
+#home header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+#home header img { border-radius: 4px; }
+#home h1 { margin: 0; font-size: clamp(1.75rem, 7vw, 3.5rem); line-height: 1; letter-spacing: -0.06em; }
+#home header p { margin: 0.6rem 0 0; }
+#home section { margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+#home h2 { margin: 0 0 0.8rem; font-size: 1.2rem; }
+#home fieldset { margin: 0 0 0.75rem; padding: 0; border: 0; min-width: 0; }
+#home legend, #komi-setup label { padding: 0; margin-bottom: 0.35rem; font-size: 0.875rem; }
+#komi-setup { margin-bottom: 0.75rem; }
+#komi-setup label { display: block; }
+#home fieldset label { display: inline-block; margin: 0 0.35rem 0.25rem 0; }
+#home input[type='radio'] { position: absolute; opacity: 0; }
+#home fieldset label span, #home button, #home input[type='number'], #sgf-paste {
+    display: inline-block; padding: 0.4rem 0.8rem; border: 1px solid currentColor; border-radius: 99px;
+    font: inherit; color: inherit; background: var(--stone); }
+#home input:checked + span { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+#home :is(input, button, textarea):disabled, #home input:disabled + span { opacity: 0.45; }
+#home input:focus-visible + span, #home :is(button, input, textarea):focus-visible {
+    outline: 2px solid var(--ink); outline-offset: 3px; }
+#home button:not(:disabled), #home input:not(:disabled) + span { cursor: pointer; }
+#home button:not(:disabled):hover, #home input:not(:disabled) + span:hover { text-decoration: underline; }
+#home input[type='number'] { width: 6ch; }
+#home #play-custom-size:disabled { display: none; }
+#home input[type='range'] { accent-color: var(--ink); vertical-align: middle; }
+#home #play-start { margin-top: 0.5rem; background: #CB5; color: #222; font-weight: 700; }
+#sgf-import { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+#sgf-import > :not([hidden]) { flex: 1 1 14rem; min-width: 0; }
+#home #sgf-dropzone { border-style: dashed; background: transparent; }
+#home #sgf-paste { box-sizing: border-box; height: 4rem; padding: 0.6rem 1.25rem; resize: none; }
+#home #sgf-paste:placeholder-shown { text-align: center; padding-top: calc(2rem - 0.75em - 1px); }
+#sgf-paste::placeholder { color: inherit; opacity: 0.7; }
+
 .pills { --pill-background: #222; --pill-color: #FFF; --pill-border: #222;
     position: absolute; top: 0; left: 0; z-index: 9; padding: 1px;
     display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
@@ -78,7 +108,8 @@ a { color: inherit; }
 }
 
 @media (prefers-color-scheme: dark) {
-    body { background: #222; color: #FFF; }
+    body { --paper: #222; color: #FFF; }
+    #home { color-scheme: dark; --ink: #FFF; --stone: #292929; --line: #FFF5; }
     #menu { --pill-background: #FFF; --pill-color: #222; --pill-border: #FFF; }
     #menu .active { --pill-background: #444; --pill-color: #FFF; }
     #players .icon, .pills .icon:is(.pill-black, .pill-white) { --pill-border: #FFF; }

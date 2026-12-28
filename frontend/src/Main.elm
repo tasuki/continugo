@@ -1279,16 +1279,22 @@ viewNewGames model =
                     , HE.onClick message
                     ]
                     []
-                , H.text (label ++ " ")
+                , H.span [] [ H.text label ]
                 ]
     in
-    H.main_ []
-        [ H.h1 [] [ H.text "ContinuGo" ]
+    H.main_ [ HA.id "home" ]
+        [ H.header []
+            [ H.div []
+                [ H.h1 [] [ H.text "ContinuGo" ]
+                , H.p [] [ H.text "Go, freed from the tyranny of the grid." ]
+                ]
+            , H.img [ HA.src "media/favicon.svg", HA.alt "", HA.width 64, HA.height 64 ] []
+            ]
         , H.section [ HA.id "play-setup" ]
             [ H.h2 [] [ H.text "Play" ]
             , H.fieldset [ HA.id "play-opponent" ]
                 [ H.legend [] [ H.text "Opponent" ]
-                , radio "play-opponent" "human" (model.setup.bot == Nothing) False (SetBot Nothing) "Human (you provide both moves)"
+                , radio "play-opponent" "human" (model.setup.bot == Nothing) False (SetBot Nothing) "Human (both sides)"
                 , radio "play-opponent" "bot" (model.setup.bot /= Nothing) (not model.botAvailable) (SetBot (Just White)) "Bot"
                 ]
             , if model.setup.bot /= Nothing then
@@ -1350,23 +1356,21 @@ viewNewGames model =
 
               else
                 H.text ""
-            , H.p []
-                [ H.label []
-                    [ H.text "Komi: "
-                    , H.input [ HA.id "play-komi", HA.type_ "number", HA.step "any", HA.value model.setup.komi, HE.onInput SetKomi ] []
-                    ]
+            , H.div [ HA.id "komi-setup" ]
+                [ H.label [ HA.for "play-komi" ] [ H.text "Komi" ]
+                , H.input [ HA.id "play-komi", HA.type_ "number", HA.step "any", HA.value model.setup.komi, HE.onInput SetKomi ] []
                 ]
             , if setupKomi model.setup == Nothing then
                 H.p [ HA.attribute "role" "alert" ] [ H.text "Enter a valid komi." ]
 
               else
                 H.text ""
-            , H.button [ HA.id "play-start", HA.disabled (setupBoard model.setup == Nothing || setupKomi model.setup == Nothing), HE.onClick StartGame ] [ H.text "Start" ]
+            , H.button [ HA.id "play-start", HA.disabled (setupBoard model.setup == Nothing || setupKomi model.setup == Nothing), HE.onClick StartGame ] [ H.text "Start game" ]
             ]
         , H.section [ HA.id "replay-setup" ]
             [ H.h2 [] [ H.text "Replay" ]
             , H.div [ HA.id "sgf-import" ]
-                [ H.button [ HA.id "sgf-dropzone", HA.type_ "button" ] [ H.text "Open or drop an SGF file here" ]
+                [ H.button [ HA.id "sgf-dropzone", HA.type_ "button" ] [ H.text "Open or drop SGF" ]
                 , H.textarea
                     [ HA.id "sgf-paste"
                     , HA.placeholder "Paste SGF here"
